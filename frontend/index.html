@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>MiniShop AI</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; background: #f5f5f5; }
+    h1 { color: #6366f1; }
+    input { width: 70%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+    button { padding: 10px 20px; background: #6366f1; color: white; border: none; border-radius: 8px; cursor: pointer; margin-left: 8px; }
+    .msg { background: white; padding: 14px; border-radius: 10px; margin: 10px 0; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    .msg.user { background: #6366f1; color: white; }
+    .history { font-size: 12px; color: #999; margin-top: 30px; }
+  </style>
+</head>
+<body>
+  <h1>🛍️ MiniShop AI</h1>
+  <div id="chat"></div>
+  <div style="margin-top:16px">
+    <input id="input" placeholder="Ask e.g. Best phones under 15000" onkeydown="if(event.key==='Enter') send()"/>
+    <button onclick="send()">Ask →</button>
+  </div>
+  <div class="history" id="history"></div>
+
+  <script>
+    const API = "http://localhost:8000"
+
+    async function send() {
+      const input = document.getElementById("input")
+      const msg   = input.value.trim()
+      if (!msg) return
+
+      addMessage(msg, "user")
+      input.value = ""
+
+      const res  = await fetch(API + "/chat", {
+        method:  "POST",
+        headers: {"Content-Type": "application/json"},
+        body:    JSON.stringify({ message: msg })
+      })
+      const data = await res.json()
+      addMessage(data.reply, "assistant")
+      loadHistory()
+    }
+
+    function addMessage(text, role) {
+      const chat = document.getElementById("chat")
+      const div  = document.createElement("div")
+      div.className = "msg " + role
+      div.innerText = text
+      chat.appendChild(div)
+      div.scrollIntoView()
+    }
+
+    async function loadHistory() {
+      const res  = await fetch(API + "/history")
+      const data = await res.json()
+      const el   = document.getElementById("history")
+      el.innerHTML = "<b>Recent searches:</b> " +
+        data.history.map(h => h.query).join(" · ")
+    }
+
+    loadHistory()
+  </script>
+</body>
+</html>
